@@ -51,4 +51,14 @@ CI validates pull requests to `main`. A shared change filter selects the relevan
 
 On pushes to `main`, CD builds and pushes images for changed services to Docker Hub using the commit SHA as the tag. It connects to EC2 over SSH, updates the tags for successfully published images in `/opt/petclinic/.env`, and deploys them with Docker Compose. [CD workflow](./.github/workflows/cd.yml)
 
+### Monitor Petclinic with Prometheus and Grafana
+
+Run the [monitoring playbook](./ansible/playbooks/deploy-monitoring.yml) after Petclinic is deployed. It installs the monitoring stack under `/opt/monitoring` and connects Prometheus to the Petclinic network.
+
+Set the SMTP host in [monitoring variables](./ansible/roles/monitoring/vars/main.yml), and set other sensitive information in [monitoring vault variables](./ansible/roles/monitoring/vars/vault.yml). Separate multiple recipient addresses with semicolons.
+
+```sh
+cd ansible
+ansible-playbook -i inventory.ini playbooks/deploy-monitoring.yml --ask-vault-pass
+```
 

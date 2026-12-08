@@ -1,0 +1,63 @@
+---
+- name: Load monitoring credentials
+  ansible.builtin.include_vars:
+    file: vault.yml
+    name: monitoring_credentials
+  no_log: true
+
+- name: Check monitoring deployment settings
+  ansible.builtin.assert:
+    that:
+      - monitoring_smtp_host | length > 0
+      - monitoring_credentials.grafana_admin_user | length > 0
+      - monitoring_credentials.grafana_admin_password | length > 0
+      - monitoring_credentials.smtp_from_address | length > 0
+      - monitoring_credentials.alert_emails | length > 0
+    fail_msg: Set the Grafana admin, SMTP host and sender, and alert recipients in the monitoring role vars.
+    quiet: true
+
+- name: Create monitoring directory
+  ansible.builtin.file:
+    path: '{{ monitoring_dir }}'
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Create Grafana environment file
+  ansible.builtin.template:
+    src: .env.j2
+    dest: '{{ monitoring_dir }}/.env.grafana'
+    owner: root
+    group: root
+    mode: '0600'
+  diff: false
+  no_log: true
+
+- name: Install monitoring Compose configuration
+  ansible.builtin.copy:
+    src: compose.yml
+    dest: '{{ monitoring_dir }}/compose.yml'
+    mode: '0600'
+
+- name: Install Prometheus configuration
+  ansible.builtin.copy:
+    src: prometheus/
+    dest: '{{ monitoring_dir }}/prometheus/'
+    mode: '0644'
+    directory_mode: '0755'
+  notify: Restart Prometheus
+
+- name: Install Grafana provisioning
+  ansible.builtin.copy:
+    src: grafana/provisioning/
+    dest: '{{ monitoring_dir }}/grafana/provisioning/'
+    mode: '0644'
+    directory_mode: '0755'
+  notify: Restart Grafana
+
+- name: Start the monitoring stack
+  community.docker.docker_compose_v2:
+    project_src: '{{ monitoring_dir }}'
+    pull: missing
+    state: present

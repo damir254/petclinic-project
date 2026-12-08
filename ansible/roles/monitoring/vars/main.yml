@@ -1,0 +1,5 @@
+---
+monitoring_dir: /opt/monitoring
+monitoring_smtp_host: "smtp.gmail.com:465"
+monitoring_smtp_starttls_policy: MandatoryStartTLS
+
