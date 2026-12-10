@@ -53,9 +53,36 @@ On pushes to `main`, CD builds and pushes images for changed services to Docker 
 
 ### Monitor Petclinic with Prometheus and Grafana
 
-Run the [monitoring playbook](./ansible/playbooks/deploy-monitoring.yml) after Petclinic is deployed. It installs the monitoring stack under `/opt/monitoring` and connects Prometheus to the Petclinic network.
+With Petclinic deployed on EC2, configure Nginx and HTTPS before starting the monitoring stack. Replace `grafana.example.com` with a domain you control that resolves to EC2 and matches the hostname in Grafana's `GF_SERVER_ROOT_URL`.
 
-Set the SMTP host in [monitoring variables](./ansible/roles/monitoring/vars/main.yml), and set other sensitive information in [monitoring vault variables](./ansible/roles/monitoring/vars/vault.yml). Separate multiple recipient addresses with semicolons.
+On EC2, create `/etc/nginx/conf.d/grafana.conf` with the Grafana reverse proxy.
+
+```nginx
+server {
+    listen 80;
+    server_name grafana.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+Validate and reload Nginx, then use Certbot to install the certificate and redirect HTTP to HTTPS.
+
+```sh
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d grafana.example.com
+```
+
+Reuse the existing `certbot renew` cron job for the Grafana certificate.
+
+Set the SMTP host in [monitoring variables](./ansible/roles/monitoring/vars/main.yml), and set the credentials and alert recipients in [monitoring vault variables](./ansible/roles/monitoring/vars/vault.yml). Separate multiple recipient addresses with semicolons and set `grafana_root_url` in the vault to `https://grafana.example.com/`.
+
+Run the [monitoring playbook](./ansible/playbooks/deploy-monitoring.yml) to install the stack under `/opt/monitoring` and connect Prometheus to the Petclinic network.
 
 ```sh
 cd ansible
