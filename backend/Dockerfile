@@ -13,7 +13,7 @@ RUN bash ./mvnw clean package -DskipTests
 
 
 
-FROM eclipse-temurin:25-jre-noble AS runtime
+FROM eclipse-temurin:25-jre-ubi10-minimal AS runtime
 
 WORKDIR /app
 

@@ -51,4 +51,41 @@ CI validates pull requests to `main`. A shared change filter selects the relevan
 
 On pushes to `main`, CD builds and pushes images for changed services to Docker Hub using the commit SHA as the tag. It connects to EC2 over SSH, updates the tags for successfully published images in `/opt/petclinic/.env`, and deploys them with Docker Compose. [CD workflow](./.github/workflows/cd.yml)
 
+### Monitor Petclinic with Prometheus and Grafana
+
+With Petclinic deployed on EC2, configure Nginx and HTTPS before starting the monitoring stack. Replace `grafana.example.com` with a domain you control that resolves to EC2 and matches the hostname in Grafana's `GF_SERVER_ROOT_URL`.
+
+On EC2, create `/etc/nginx/conf.d/grafana.conf` with the Grafana reverse proxy.
+
+```nginx
+server {
+    listen 80;
+    server_name grafana.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+Validate and reload Nginx, then use Certbot to install the certificate and redirect HTTP to HTTPS.
+
+```sh
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d grafana.example.com
+```
+
+Reuse the existing `certbot renew` cron job for the Grafana certificate.
+
+Set the SMTP host in [monitoring variables](./ansible/roles/monitoring/vars/main.yml), and set the credentials and alert recipients in [monitoring vault variables](./ansible/roles/monitoring/vars/vault.yml). Separate multiple recipient addresses with semicolons and set `grafana_root_url` in the vault to `https://grafana.example.com/`.
+
+Run the [monitoring playbook](./ansible/playbooks/deploy-monitoring.yml) to install the stack under `/opt/monitoring` and connect Prometheus to the Petclinic network.
+
+```sh
+cd ansible
+ansible-playbook -i inventory.ini playbooks/deploy-monitoring.yml --ask-vault-pass
+```
 
