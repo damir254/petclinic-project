@@ -1,0 +1,6 @@
+---
+- name: Deploy Petclinic monitoring
+  hosts: petclinic
+  become: true
+  roles:
+    - monitoring

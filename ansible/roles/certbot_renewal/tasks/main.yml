@@ -1,0 +1,21 @@
+---
+- name: Install Cronie
+  ansible.builtin.package:
+    name: cronie
+    state: present
+
+- name: Schedule Certbot renewal
+  ansible.builtin.cron:
+    name: Renew Certbot certificates
+    user: root
+    minute: '0'
+    hour: '3,15'
+    job: '/usr/bin/certbot renew --deploy-hook "systemctl reload nginx"'
+
+- name: Enable and start cron
+  ansible.builtin.service:
+    name: crond
+    enabled: true
+    state: started
+
+    

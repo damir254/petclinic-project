@@ -1,0 +1,9 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: petclinic-email
+    receivers:
+      - uid: petclinic-email
+        type: email
+        settings:
+          addresses: "$PETCLINIC_ALERT_EMAILS"
