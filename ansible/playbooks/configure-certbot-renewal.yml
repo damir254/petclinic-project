@@ -1,0 +1,6 @@
+---
+- name: Configure Certbot renewal
+  hosts: petclinic
+  become: true
+  roles:
+    - certbot_renewal

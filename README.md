@@ -71,21 +71,26 @@ server {
 }
 ```
 
-Validate and reload Nginx, then use Certbot to install the certificate and redirect HTTP to HTTPS.
+Validate and reload Nginx, then use Certbot to install the certificate and redirect HTTP to HTTPS and verify that certificates can be renewed. 
 
 ```sh
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d grafana.example.com
+sudo certbot renew --dry-run
 ```
 
-Reuse the existing `certbot renew` cron job for the Grafana certificate.
+Run the certificate renewal playbook to make sure automatic certificate renewal is configured via cronjob.
+
+```sh
+cd ansible
+ansible-playbook -i inventory.ini playbooks/configure-certbot-renewal.yml
+```
 
 Set the SMTP host in [monitoring variables](./ansible/roles/monitoring/vars/main.yml), and set the credentials and alert recipients in [monitoring vault variables](./ansible/roles/monitoring/vars/vault.yml). Separate multiple recipient addresses with semicolons and set `grafana_root_url` in the vault to `https://grafana.example.com/`.
 
 Run the [monitoring playbook](./ansible/playbooks/deploy-monitoring.yml) to install the stack under `/opt/monitoring` and connect Prometheus to the Petclinic network.
 
 ```sh
-cd ansible
 ansible-playbook -i inventory.ini playbooks/deploy-monitoring.yml --ask-vault-pass
 ```
 
