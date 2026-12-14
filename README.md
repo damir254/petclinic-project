@@ -49,7 +49,7 @@ CI validates pull requests to `main`. A shared change filter selects the relevan
 
 ### Create the Deployment Pipeline
 
-On pushes to `main`, CD builds and pushes images for changed services to Docker Hub using the commit SHA as the tag. It connects to EC2 over SSH, updates the tags for successfully published images in `/opt/petclinic/.env`, and deploys them with Docker Compose. [CD workflow](./.github/workflows/cd.yml)
+On pushes to `main`, CD builds images for changed services and publishes them under both the commit SHA and `latest` tags. It connects to EC2 over SSH, writes the SHA tags for successfully published images to `/opt/petclinic/.env`, and deploys them with Docker Compose. [CD workflow](./.github/workflows/cd.yml)
 
 ### Monitor Petclinic with Prometheus and Grafana
 
@@ -94,3 +94,60 @@ Run the [monitoring playbook](./ansible/playbooks/deploy-monitoring.yml) to inst
 ansible-playbook -i inventory.ini playbooks/deploy-monitoring.yml --ask-vault-pass
 ```
 
+### Set Up a Local Docker Registry
+
+Replace `registry.example.com` with a hostname that resolves to EC2. Use the same hostname in `REGISTRY_URL` and both Petclinic image names. [Petclinic defaults](./ansible/roles/petclinic/defaults/main.yml)
+
+Make sure Nginx is running and Certbot's Nginx plugin is installed on EC2.
+
+Prepare EC2, install the Ansible collections, and deploy the registry from the control machine.
+
+```sh
+cd ansible
+ansible-playbook -i inventory.ini playbooks/ec2_deployment_preparation.yml
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventory.ini playbooks/deploy-registry.yml --ask-vault-pass
+```
+
+On EC2, create `/etc/nginx/conf.d/registry.conf` with the registry reverse proxy.
+
+```nginx
+server {
+    listen 80;
+    server_name registry.example.com;
+    client_max_body_size 0;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_http_version 1.1;
+        proxy_request_buffering off;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+Validate and reload Nginx, then issue the certificate and test renewal on EC2.
+
+```sh
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d registry.example.com
+sudo certbot renew --dry-run
+```
+
+From `ansible/` on the control machine, run the certificate renewal playbook to schedule renewal.
+
+```sh
+ansible-playbook -i inventory.ini playbooks/configure-certbot-renewal.yml
+```
+
+CD publishes a service's image when a push to `main` changes that service's files. On a fresh EC2, the initial CD run publishes the images, then the `deploy` job fails because /opt/petclinic/.env does not exist yet. Before the first Petclinic deployment, confirm that the frontend and backend build jobs have both published their `latest` tags to the registry.
+
+On the Petclinic EC2 host, run `sudo docker login registry.example.com` so the deployment can pull the images. If `/opt/petclinic/.env` already exists, set `FRONTEND_IMAGE_TAG` and `BACKEND_IMAGE_TAG` to `latest` before deploying. Ansible preserves the existing file.
+
+From `ansible/` on the control machine, run the Petclinic deployment playbook. [Petclinic deployment playbook](./ansible/playbooks/deploy-petclinic.yml)
+
+```sh
+ansible-playbook -i inventory.ini playbooks/deploy-petclinic.yml --ask-vault-pass
+```
