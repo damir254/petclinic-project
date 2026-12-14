@@ -1,0 +1,4 @@
+---
+registry_directory: /opt/registry
+passlib_version: 1.9.6
+bcrypt_version: 5.1.0

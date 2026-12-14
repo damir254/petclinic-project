@@ -1,0 +1,7 @@
+---
+
+- name: Deploy Docker Registry
+  hosts: petclinic
+  become: true
+  roles:
+    - registry

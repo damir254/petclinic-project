@@ -18,7 +18,7 @@ jobs:
             run:
                 working-directory: frontend
         env:
-          DOCKER_IMAGE: "${{vars.DOCKERHUB_USERNAME}}/petclinic-frontend:${{github.sha}}"
+          DOCKER_IMAGE: "${{vars.REGISTRY_URL}}/petclinic-frontend:${{github.sha}}"
 
         steps:
             - uses: actions/checkout@v7
@@ -82,7 +82,7 @@ jobs:
             run:
                 working-directory: backend
         env:
-          DOCKER_IMAGE: "${{vars.DOCKERHUB_USERNAME}}/petclinic-backend:${{github.sha}}"
+          DOCKER_IMAGE: "${{vars.REGISTRY_URL}}/petclinic-backend:${{github.sha}}"
 
         steps:
             - uses: actions/checkout@v7

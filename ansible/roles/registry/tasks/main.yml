@@ -1,0 +1,69 @@
+---
+
+- name: Import vault variables
+  ansible.builtin.include_vars:
+    file: vault.yml
+  no_log: true
+
+  
+- name: Create registry directory
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - '{{ registry_directory }}'
+    - '{{ registry_directory }}/data'
+    - '{{ registry_directory }}/auth'
+
+
+- name: Install pip module prerequisites
+  ansible.builtin.dnf:
+    name:
+      - python3-pip
+      - python3-setuptools
+    state: present
+
+- name: Install htpasswd dependencies
+  ansible.builtin.pip:
+    name:
+      - 'passlib=={{ passlib_version }}'
+      - 'bcrypt=={{ bcrypt_version }}'
+    state: present
+
+
+- name: Create htpasswd file
+  community.general.htpasswd:
+    path: '{{ registry_directory }}/auth/htpasswd'
+    name: '{{ registry_username }}'
+    password: '{{ registry_password }}'
+    hash_scheme: bcrypt
+    owner: root
+    mode: '0600'
+
+
+- name: Install Registry compose file
+  ansible.builtin.copy:
+    src: compose.yml
+    dest: '{{ registry_directory }}/compose.yml'
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Start Registry
+  community.docker.docker_compose_v2:
+    project_src: '{{ registry_directory }}'
+    pull: missing
+    state: present
+
+
+
+
+
+
+
+
+  
+
