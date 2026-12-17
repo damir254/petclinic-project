@@ -1,6 +1,7 @@
 services:
   frontend:
     build: ./frontend/
+    container_name: frontend
     ports:
       - "8080:8080"
     environment:
@@ -8,6 +9,7 @@ services:
     restart: always
   backend:
     build: ./backend/
+    container_name: backend
     ports:
       - "9966:9966"
     environment:
@@ -23,6 +25,7 @@ services:
 
   petclinic-db:
     image: postgres:18
+    container_name: postgres
     environment:
       - POSTGRES_DB=petclinic
       - POSTGRES_USER=${POSTGRES_USER}

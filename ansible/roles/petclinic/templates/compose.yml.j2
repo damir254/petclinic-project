@@ -1,6 +1,7 @@
 services:
   frontend:
     image: '{{ frontend_image}}:${FRONTEND_IMAGE_TAG}'
+    container_name: frontend
     ports:
       - "127.0.0.1:8080:8080"
     environment:
@@ -8,6 +9,7 @@ services:
     restart: always
   backend:
     image: '{{ backend_image }}:${BACKEND_IMAGE_TAG}'
+    container_name: backend
     ports:
       - "127.0.0.1:9966:9966"
     environment:
@@ -26,6 +28,7 @@ services:
 
   petclinic-db:
     image: postgres:18
+    container_name: postgres
     environment:
       - POSTGRES_DB={{ postgres_db }}
       # - POSTGRES_USER=${POSTGRES_USER}
