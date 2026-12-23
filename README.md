@@ -151,3 +151,46 @@ From `ansible/` on the control machine, run the Petclinic deployment playbook. [
 ```sh
 ansible-playbook -i inventory.ini playbooks/deploy-petclinic.yml --ask-vault-pass
 ```
+
+
+### Deploy Jenkins
+
+On EC2 install Docker, Docker Compose and Certbot with Nginx plugin. Make sure Nginx is running.
+
+Create `/etc/nginx/conf.d/jenkins.conf`. Replace `jenkins.example.com` in the Nginx configuration and Certbot command below with a hostname that resolves to the Jenkins EC2 instance.
+
+```nginx
+server {
+    listen 80;
+    server_name jenkins.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:8081;
+        proxy_http_version 1.1;
+        proxy_request_buffering off;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+Validate and reload Nginx, then issue the certificate and test renewal on EC2.
+
+```sh
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d jenkins.example.com
+sudo certbot renew --dry-run
+```
+
+To make sure Certbot automatic renewal job is configured, run the renewal playbook from `ansible/` on the control machine.
+
+```sh
+ansible-playbook -i inventory.ini playbooks/configure-certbot-renewal.yml
+```
+
+On EC2, create `/opt/jenkins` and save the contents of [Jenkins Compose file](./jenkins/compose.yml) as `/opt/jenkins/compose.yml` and bring Jenkins up.
+
+```sh
+sudo docker compose -f /opt/jenkins/compose.yml up -d
+```
