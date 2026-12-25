@@ -194,3 +194,11 @@ On EC2, create `/opt/jenkins` and save the contents of [Jenkins Compose file](./
 ```sh
 sudo docker compose -f /opt/jenkins/compose.yml up -d
 ```
+
+### Diagnose a Petclinic Incident
+
+A user trying to add a visit could not find `FRANZ KAFKA` and other owners they had previously entered. They reported seeing unfamiliar names, including Betty Davis and James Carter. The app opened normally and the pages loaded without visible errors.
+
+I reviewed `/opt/petclinic/compose.yml` on the EC2 host and found that the backend’s `POSTGRES_URL` had changed from `/petclinic` to `/postgres`. The `postgres` database already existed on the same mounted volume so the backend connected successfully. With `spring.sql.init.mode=always` set in the [PostgreSQL profile](./backend/src/main/resources/application-postgres.properties), the backend ran the [seed script](./backend/src/main/resources/db/postgres/data.sql) against the selected database at startup. The reported names matched entries in that script.
+
+I restored `/petclinic` in the deployed `POSTGRES_URL` and recreated the backend with Docker Compose. `FRANZ KAFKA` appeared in the Owners list again, confirming that the backend was reading the original database.
