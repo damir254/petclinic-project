@@ -194,3 +194,7 @@ On EC2, create `/opt/jenkins` and save the contents of [Jenkins Compose file](./
 ```sh
 sudo docker compose -f /opt/jenkins/compose.yml up -d
 ```
+
+### Diagnose a Petclinic Incident
+
+[Petclinic incident postmortem](/docs/postmortems/2026-12-25-wrong-database-url.md)
